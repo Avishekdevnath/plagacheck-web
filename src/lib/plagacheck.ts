@@ -202,46 +202,56 @@ export function runPlagaCheck(
   };
 }
 
+export const EMPTY_METADATA: ReportMetadata = {
+  courseCode: "",
+  courseTitle: "",
+  paperTitle: "",
+  studentLine: "",
+  department: "",
+  auditDate: new Date().toLocaleDateString("en-GB").replace(/\//g, "-"),
+  stopHeading: "6. References",
+};
+
 export const DEMO_SAMPLE = {
   metadata: {
-    courseCode: "HORT 513",
-    courseTitle: "Growth Regulators in Horticulture",
+    courseCode: "AGRI 412",
+    courseTitle: "Crop Stress Physiology",
     paperTitle:
-      "The Role of Brassinosteroids in Mitigating Abiotic Stress in Horticultural Crops",
-    studentLine: "Chandrima Devnath (Reg: 21-010462, Roll: 1063)",
-    department: "Department of Horticulture, Sher-e-Bangla Agricultural University, Dhaka-1207",
+      "Physiological Responses and Antioxidant Defense Mechanisms Under Heat Stress in Crops",
+    studentLine: "John Doe (ID: 2026-0042, Roll: 101)",
+    department: "Department of Plant Sciences, State Agricultural University",
     auditDate: "15-12-2026",
     stopHeading: "6. References",
   } satisfies ReportMetadata,
   manuscript: {
-    filename: "Sample_Brassinosteroids_Excerpt.txt",
+    filename: "Sample_Heat_Stress_Manuscript.txt",
     kind: "text" as const,
     totalPages: 2,
     pagesText: [
       `1. Abstract
-Horticultural crops frequently encounter acute soil salinity, moisture deficit, and thermal volatility during reproductive growth phases. Endogenous steroidal regulators known as brassinosteroids bind membrane kinase BRI1 and co-receptor BAK1 to trigger transcriptional reprogramming via BZR1 and BES1. Across field and greenhouse experiments, micromolar 24-epibrassinolide stabilizes photosystem II photochemistry, preserves carbon fixation, elevates proline osmoprotection, and stimulates superoxide dismutase, catalase, and ascorbate peroxidase detoxification loops.`,
-      `2. Synthesis & Agronomic Prospects
-Targeted hormone delivery through seed hormopriming and chitosan nanocarriers offers practical stress buffering across coastal saline belts and peri-urban vegetable tunnels. Rather than repeating primary tables verbatim, careful physiological comparison isolates optimal nanomolar dosing windows and context-dependent abscisic acid crosstalk.
+Elevated ambient temperatures during reproductive development impair pollen viability, disrupt thylakoid electron transport, and depress harvest index across temperate and tropical crops. Plants counteract thermal injury by synthesizing heat shock proteins, accumulating compatible osmolytes such as proline and glycine betaine, and upregulating superoxide dismutase, catalase, and ascorbate peroxidase detoxification cycles.`,
+      `2. Synthesis & Field Management
+Agronomic mitigation combines heat-tolerant cultivar selection with targeted foliar osmoprotectants and deficit irrigation scheduling during anthesis. Synthesizing multi-location trial results highlights threshold canopy temperatures above which enzymatic antioxidant protection declines rapidly.
 
 6. References
-Fariduddin et al. (2014). Brassinosteroids and abiotic stress.`,
+Sample Reference Study (2024). Crop thermal tolerance and antioxidant defense.`,
     ],
   } satisfies ExtractedDocument,
   sources: [
     {
-      filename: "Reference_A_Salinity_Physiology.txt",
+      filename: "Reference_A_Thermal_Physiology.txt",
       kind: "text" as const,
-      totalPages: 12,
+      totalPages: 14,
       pagesText: [
-        "Soil salinity disrupts ionic homeostasis in vegetables. Exogenous application stimulates superoxide dismutase catalase and ascorbate peroxidase enzymes alongside proline accumulation to protect photosynthetic membranes under salt stress.",
+        "High temperature injury triggers membrane lipid peroxidation. Exogenous application stimulates superoxide dismutase catalase and ascorbate peroxidase activity alongside proline accumulation to protect photosynthetic membranes under heat stress.",
       ],
     },
     {
-      filename: "Reference_B_BR_Signaling_Review.txt",
+      filename: "Reference_B_Canopy_Adaptation.txt",
       kind: "text" as const,
-      totalPages: 18,
+      totalPages: 16,
       pagesText: [
-        "Upon hormone perception at the plasma membrane, brassinosteroid insensitive receptor kinase interacts with co-receptors to regulate downstream transcription factors controlling cell elongation and abiotic resilience.",
+        "Heat shock transcription factors regulate downstream chaperone proteins controlling pollen germination, membrane stability, and cellular homeostasis during episodic heat waves.",
       ],
     },
   ] satisfies ExtractedDocument[],

@@ -110,17 +110,28 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
   }
 
   y -= 2;
-  page.drawText(`Author: ${result.metadata.studentLine}`, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
-  const courseStr = `Course: ${result.metadata.courseCode} — ${result.metadata.courseTitle}`;
-  page.drawText(courseStr, {
-    x: PAGE_W - MARGIN - fontReg.widthOfTextAtSize(courseStr, 10),
-    y,
-    size: 10,
-    font: fontReg,
-    color: C.inkMuted,
-  });
+  const authorText = result.metadata.studentLine
+    ? `Author: ${result.metadata.studentLine}`
+    : `File: ${result.metrics.mainFilename}`;
+  page.drawText(authorText, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
+  const courseJoined = [result.metadata.courseCode, result.metadata.courseTitle]
+    .filter(Boolean)
+    .join(" — ");
+  if (courseJoined) {
+    const courseStr = `Course: ${courseJoined}`;
+    page.drawText(courseStr, {
+      x: PAGE_W - MARGIN - fontReg.widthOfTextAtSize(courseStr, 10),
+      y,
+      size: 10,
+      font: fontReg,
+      color: C.inkMuted,
+    });
+  }
   y -= 14;
-  page.drawText(`Department: ${result.metadata.department}`, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
+  const deptText = result.metadata.department
+    ? `Department: ${result.metadata.department}`
+    : `Manuscript: ${result.metrics.mainFilename}`;
+  page.drawText(deptText, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
   y -= 10;
   page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_W - MARGIN, y }, thickness: 1, color: C.inkBlack });
 

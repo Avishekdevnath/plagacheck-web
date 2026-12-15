@@ -74,15 +74,24 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
             {result.metadata.paperTitle || result.metrics.mainFilename}
           </h1>
           <div className="meta-grid">
-            <div>
-              <strong>Author:</strong> {result.metadata.studentLine}
-            </div>
-            <div>
-              <strong>Course:</strong> {result.metadata.courseCode} — {result.metadata.courseTitle}
-            </div>
-            <div>
-              <strong>Department:</strong> {result.metadata.department}
-            </div>
+            {result.metadata.studentLine && (
+              <div>
+                <strong>Author:</strong> {result.metadata.studentLine}
+              </div>
+            )}
+            {(result.metadata.courseCode || result.metadata.courseTitle) && (
+              <div>
+                <strong>Course:</strong>{" "}
+                {[result.metadata.courseCode, result.metadata.courseTitle]
+                  .filter(Boolean)
+                  .join(" — ")}
+              </div>
+            )}
+            {result.metadata.department && (
+              <div>
+                <strong>Department:</strong> {result.metadata.department}
+              </div>
+            )}
             <div>
               <strong>File:</strong>{" "}
               <span className="mono-cell">{result.metrics.mainFilename}</span>

@@ -687,3 +687,30 @@ textarea {
     box-shadow: none;
   }
 }
+
+.empty-state {
+  padding: 28px 26px;
+}
+
+.empty-state h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: var(--ink-primary);
+}
+
+.empty-state p {
+  margin: 0 0 14px;
+  color: var(--ink-body);
+  max-width: 68ch;
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+.empty-steps {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink-body);
+}

@@ -3,7 +3,7 @@ import { FileText, Moon, Play, Sun, Trash2, Upload } from "lucide-react";
 import { ReportView } from "./components/ReportView";
 import { buildPlagaCheckPdf } from "./lib/exportPdf";
 import { extractDocumentFromFile } from "./lib/pdfExtract";
-import { DEMO_SAMPLE, runPlagaCheck } from "./lib/plagacheck";
+import { DEMO_SAMPLE, EMPTY_METADATA, runPlagaCheck } from "./lib/plagacheck";
 import type { ExtractedDocument, PlagaCheckResult, ReportMetadata } from "./types";
 
 type Theme = "light" | "dark";
@@ -21,11 +21,9 @@ export function App() {
   const [manuscript, setManuscript] = useState<ExtractedDocument | null>(null);
   const [pastedText, setPastedText] = useState("");
   const [sources, setSources] = useState<ExtractedDocument[]>([]);
-  const [metadata, setMetadata] = useState<ReportMetadata>(DEMO_SAMPLE.metadata);
-  const [result, setResult] = useState<PlagaCheckResult>(() =>
-    runPlagaCheck(DEMO_SAMPLE.manuscript, DEMO_SAMPLE.sources, DEMO_SAMPLE.metadata)
-  );
-  const [isDemo, setIsDemo] = useState(true);
+  const [metadata, setMetadata] = useState<ReportMetadata>(EMPTY_METADATA);
+  const [result, setResult] = useState<PlagaCheckResult | null>(null);
+  const [isDemo, setIsDemo] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string>("");
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [busy, setBusy] = useState(false);
@@ -121,6 +119,7 @@ export function App() {
   }
 
   async function handleDownloadPdf() {
+    if (!result) return;
     setExporting(true);
     try {
       const bytes = await buildPlagaCheckPdf(result);
@@ -311,6 +310,7 @@ export function App() {
                 <input
                   id="meta-title"
                   value={metadata.paperTitle}
+                  placeholder="Enter paper or assignment title"
                   onChange={(e) => setMetadata({ ...metadata, paperTitle: e.target.value })}
                 />
               </div>
@@ -319,6 +319,7 @@ export function App() {
                 <input
                   id="meta-code"
                   value={metadata.courseCode}
+                  placeholder="e.g. AGRI 412"
                   onChange={(e) => setMetadata({ ...metadata, courseCode: e.target.value })}
                 />
               </div>
@@ -327,15 +328,26 @@ export function App() {
                 <input
                   id="meta-course"
                   value={metadata.courseTitle}
+                  placeholder="e.g. Crop Stress Physiology"
                   onChange={(e) => setMetadata({ ...metadata, courseTitle: e.target.value })}
                 />
               </div>
               <div className="field">
-                <label htmlFor="meta-student">Student / Reg &amp; Roll</label>
+                <label htmlFor="meta-student">Student / ID</label>
                 <input
                   id="meta-student"
                   value={metadata.studentLine}
+                  placeholder="e.g. John Doe (ID: 2026-0042)"
                   onChange={(e) => setMetadata({ ...metadata, studentLine: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="meta-dept">Department / Institution</label>
+                <input
+                  id="meta-dept"
+                  value={metadata.department}
+                  placeholder="e.g. Department of Plant Sciences"
+                  onChange={(e) => setMetadata({ ...metadata, department: e.target.value })}
                 />
               </div>
               <div className="field">
@@ -365,12 +377,58 @@ export function App() {
           </div>
         </aside>
 
-        <ReportView
-          result={result}
-          isDemo={isDemo}
-          onDownloadPdf={handleDownloadPdf}
-          exporting={exporting}
-        />
+        {result ? (
+          <ReportView
+            result={result}
+            isDemo={isDemo}
+            onDownloadPdf={handleDownloadPdf}
+            exporting={exporting}
+          />
+        ) : (
+          <section className="report-sheet" aria-label="PlagaCheck Ready State">
+            <div className="sheet-header-band">
+              <div className="sheet-header-left">
+                <span className="brand-mark" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M3.2 8.4L6.4 11.4L12.8 4.8"
+                      stroke="white"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span className="sheet-brand">PlagaCheck</span>
+                <span className="sheet-sub">Similarity &amp; Originality Report</span>
+              </div>
+              <div className="sheet-meta-id">Awaiting Documents</div>
+            </div>
+            <div className="sheet-body empty-state">
+              <h2>Ready to Audit a Manuscript</h2>
+              <p>
+                Upload your assignment PDF or paste prose on the left, add one or more
+                reference PDFs under <strong>Reference Sources</strong>, and click{" "}
+                <strong>Run PlagaCheck Audit</strong>. All text extraction and{" "}
+                <em>n</em>-gram matching runs inside your browser with no file-size cap.
+              </p>
+              <ol className="empty-steps">
+                <li>
+                  <strong>Target Manuscript:</strong> Upload a full PDF/TXT or paste text.
+                </li>
+                <li>
+                  <strong>Reference Sources:</strong> Select primary source PDFs to compare against.
+                </li>
+                <li>
+                  <strong>Export:</strong> Inspect ranked source overlaps and download a 1-page A4 PDF report.
+                </li>
+              </ol>
+              <button type="button" className="btn" onClick={handleLoadDemo}>
+                Preview Sample Report (John Doe)
+              </button>
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );
