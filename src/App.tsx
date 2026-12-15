@@ -301,7 +301,7 @@ export function App() {
                 checked={autoOnline}
                 onChange={(e) => setAutoOnline(e.target.checked)}
               />
-              <span>Automatically compare against online scholarly literature (OpenAlex &amp; Crossref)</span>
+              <span>Automatically check online literature (OpenAlex, Crossref &amp; Wikipedia)</span>
             </label>
 
             <button

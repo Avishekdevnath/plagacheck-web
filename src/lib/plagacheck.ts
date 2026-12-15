@@ -342,16 +342,19 @@ export function inferPaperTitle(doc: ExtractedDocument, skipPage1 = false): stri
 export function computeManuscriptMetrics(
   doc: ExtractedDocument,
   stopHeading: string
-): { metrics: ManuscriptMetrics; bodyTokens: string[] } {
+): { metrics: ManuscriptMetrics; bodyTokens: string[]; bodySentenceList: string[] } {
   const bodyPagesList = extractBodyPages(doc.pagesText, stopHeading);
   const bodyText = bodyPagesList.join("\n").replace(/\t/g, " ");
   const bodyTokens = tokenize(bodyText);
   const wordsAlpha = bodyTokens.length;
   const wordsWhitespace = (bodyText.match(/\S+/g) ?? []).length;
   const charsNoSpace = bodyText.replace(/\s+/g, "").length;
-  const sentences = bodyText
-    .split(/[.!?]+(?:\s|$)/)
-    .filter((s) => s.trim().length > 3).length;
+  const bodySentenceList = bodyText
+    .replace(/\r?\n+/g, " ")
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 3);
+  const sentences = bodySentenceList.length;
 
   const paragraphBlocks = bodyText
     .split(/\n\s*\n/)
@@ -365,6 +368,7 @@ export function computeManuscriptMetrics(
 
   return {
     bodyTokens,
+    bodySentenceList,
     metrics: {
       mainFilename: doc.filename,
       totalPages: doc.totalPages,
@@ -389,12 +393,20 @@ function deterministicReportId(seed: string): string {
   return `PC-${(hash >>> 0).toString(16).toUpperCase().padStart(6, "0").slice(0, 6)}`;
 }
 
+function findSentenceForPhrase(sentences: string[], phrase: string): string {
+  const hit = sentences.find((s) => tokenize(s).join(" ").includes(phrase));
+  return hit ?? "";
+}
+
 export function runPlagaCheck(
   manuscript: ExtractedDocument,
   corpusDocs: ExtractedDocument[],
   metadata: ReportMetadata
 ): PlagaCheckResult {
-  const { metrics, bodyTokens } = computeManuscriptMetrics(manuscript, metadata.stopHeading);
+  const { metrics, bodyTokens, bodySentenceList } = computeManuscriptMetrics(
+    manuscript,
+    metadata.stopHeading
+  );
   const body5 = slidingNgrams(bodyTokens, 5);
   const body7 = slidingNgrams(bodyTokens, 7);
   const body10 = slidingNgrams(bodyTokens, 10);
@@ -418,8 +430,14 @@ export function runPlagaCheck(
     for (const g of s10) union10.add(g);
 
     let m5Count = 0;
+    const matched5Grams: string[] = [];
     for (const g of body5) {
-      if (s5.has(g)) m5Count += 1;
+      if (s5.has(g)) {
+        m5Count += 1;
+        if (matched5Grams.length < 8 && !matched5Grams.includes(g)) {
+          matched5Grams.push(g);
+        }
+      }
     }
 
     let m7Count = 0;
@@ -432,7 +450,27 @@ export function runPlagaCheck(
         }
         if (!seenPhrases.has(g) && snippets.length < 25) {
           seenPhrases.add(g);
-          snippets.push({ phrase: g, sourceFilename: src.filename, lengthWords: 7 });
+          snippets.push({
+            phrase: g,
+            sourceFilename: src.filename,
+            sentence: findSentenceForPhrase(bodySentenceList, g),
+            lengthWords: 7,
+          });
+        }
+      }
+    }
+
+    if (matched7Grams.length === 0) {
+      for (const g5 of matched5Grams) {
+        const key5 = `${src.filename}:${g5}`;
+        if (!seenPhrases.has(key5) && snippets.length < 25) {
+          seenPhrases.add(key5);
+          snippets.push({
+            phrase: g5,
+            sourceFilename: src.filename,
+            sentence: findSentenceForPhrase(bodySentenceList, g5),
+            lengthWords: 5,
+          });
         }
       }
     }
@@ -476,7 +514,10 @@ export function runPlagaCheck(
   const union10GramPct = (u10Count / Math.max(1, body10.length)) * 100;
 
   const onlineCheckedCount = corpusDocs.filter(
-    (d) => d.sourceOrigin === "OpenAlex" || d.sourceOrigin === "Crossref"
+    (d) =>
+      d.sourceOrigin === "OpenAlex" ||
+      d.sourceOrigin === "Crossref" ||
+      d.sourceOrigin === "Wikipedia"
   ).length;
   const uploadedCheckedCount = corpusDocs.length - onlineCheckedCount;
 

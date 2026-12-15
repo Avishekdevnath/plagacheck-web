@@ -15,6 +15,11 @@ interface CrossrefItem {
   published?: { "date-parts"?: number[][] };
 }
 
+interface WikiSearchItem {
+  pageid: number;
+  title: string;
+}
+
 /**
  * Reconstruct plain abstract text from OpenAlex's word-position inverted index.
  */
@@ -59,7 +64,6 @@ export function extractSearchQueries(bodyText: string, titleHint?: string): stri
     for (const idx of idxs) {
       const s = sentences[idx];
       if (!s) continue;
-      // Pick up to 10 meaningful words per search query
       const words = s
         .replace(/[^a-zA-Z0-9\s-]/g, " ")
         .split(/\s+/)
@@ -132,8 +136,50 @@ async function queryCrossref(query: string): Promise<ExtractedDocument[]> {
   return out;
 }
 
+async function queryWikipediaFullText(query: string): Promise<ExtractedDocument[]> {
+  const searchUrl =
+    `https://en.wikipedia.org/w/api.php?action=query&list=search` +
+    `&srsearch=${encodeURIComponent(query.slice(0, 100))}&srlimit=2&format=json&origin=*`;
+  const searchResp = await fetch(searchUrl, { signal: AbortSignal.timeout(7000) });
+  if (!searchResp.ok) return [];
+  const searchJson = (await searchResp.json()) as {
+    query?: { search?: WikiSearchItem[] };
+  };
+  const hits = searchJson.query?.search ?? [];
+  if (hits.length === 0) return [];
+
+  // Fetch individual full-text extract per page (MediaWiki returns full body only with exlimit=1/single page)
+  const docs = await Promise.all(
+    hits.slice(0, 2).map(async (hit) => {
+      const extUrl =
+        `https://en.wikipedia.org/w/api.php?action=query&pageids=${hit.pageid}` +
+        `&prop=extracts&explaintext=1&format=json&origin=*`;
+      const extResp = await fetch(extUrl, { signal: AbortSignal.timeout(7000) });
+      if (!extResp.ok) return null;
+      const extJson = (await extResp.json()) as {
+        query?: { pages?: Record<string, { title?: string; extract?: string }> };
+      };
+      const pg = extJson.query?.pages?.[String(hit.pageid)];
+      const extract = (pg?.extract ?? "").trim();
+      const title = (pg?.title ?? hit.title).trim();
+      if (!title || extract.length < 100) return null;
+      const doc: ExtractedDocument = {
+        filename: `${title} — Wikipedia`,
+        pagesText: [`${title}\n${extract}`],
+        totalPages: 1,
+        kind: "text",
+        url: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/\s+/g, "_"))}`,
+        sourceOrigin: "Wikipedia",
+      };
+      return doc;
+    })
+  );
+
+  return docs.filter((d): d is ExtractedDocument => d !== null);
+}
+
 /**
- * Automatically search OpenAlex and Crossref for matching academic literature in the browser.
+ * Automatically search OpenAlex, Crossref, and Wikipedia full-text articles in browser.
  */
 export async function fetchOnlineScholarlySources(
   bodyText: string,
@@ -145,33 +191,55 @@ export async function fetchOnlineScholarlySources(
     return { docs: [], warnings: ["Could not extract search keywords from manuscript."] };
   }
 
-  onProgress?.(`Searching academic databases (${queries.length} sampled queries)...`);
+  onProgress?.(`Checking OpenAlex, Crossref & Wikipedia (${queries.length} sampled queries)...`);
   const openAlexTasks = queries.map((q) =>
     queryOpenAlex(q).catch(() => [] as ExtractedDocument[])
   );
+  const wikiTasks = queries.slice(0, 2).map((q) =>
+    queryWikipediaFullText(q).catch(() => [] as ExtractedDocument[])
+  );
+
   // Limit Crossref queries and run sequentially on polite pool to avoid 429 burst limits
   const crossrefResults: ExtractedDocument[][] = [];
   for (const q of queries.slice(0, 2)) {
     crossrefResults.push(await queryCrossref(q).catch(() => [] as ExtractedDocument[]));
   }
 
-  const batches = [...(await Promise.all(openAlexTasks)), ...crossrefResults];
-  const dedup = new Map<string, ExtractedDocument>();
+  const [oaBatches, wikiBatches] = await Promise.all([
+    Promise.all(openAlexTasks),
+    Promise.all(wikiTasks),
+  ]);
 
-  for (const list of batches) {
-    for (const doc of list) {
-      const key = (doc.url ?? doc.filename).toLowerCase();
-      if (!dedup.has(key)) {
-        dedup.set(key, doc);
+  const dedupByOrigin = (batches: ExtractedDocument[][], limit: number): ExtractedDocument[] => {
+    const map = new Map<string, ExtractedDocument>();
+    for (const list of batches) {
+      for (const doc of list) {
+        const key = (doc.url ?? doc.filename).toLowerCase();
+        if (!map.has(key)) map.set(key, doc);
+        if (map.size >= limit) return Array.from(map.values());
       }
     }
-  }
+    return Array.from(map.values());
+  };
 
-  const docs = Array.from(dedup.values()).slice(0, 15);
+  // Reserve slots across OpenAlex, Wikipedia full text, and Crossref so no single provider starves the pool
+  const oaDocs = dedupByOrigin(oaBatches, 10);
+  const wikiDocs = dedupByOrigin(wikiBatches, 4);
+  const crDocs = dedupByOrigin(crossrefResults, 4);
+
+  const docs: ExtractedDocument[] = [];
+  const seen = new Set<string>();
+  for (const doc of [...oaDocs, ...wikiDocs, ...crDocs]) {
+    const key = (doc.url ?? doc.filename).toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      docs.push(doc);
+    }
+  }
   const warnings: string[] = [];
   if (docs.length === 0) {
     warnings.push(
-      "Online literature lookup returned 0 reachable abstracts (offline or rate-limited). Showing document integrity metrics."
+      "Online literature lookup returned 0 reachable sources (offline or rate-limited). Showing document integrity metrics."
     );
   }
   return { docs, warnings };

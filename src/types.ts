@@ -1,4 +1,4 @@
-export type SourceOrigin = "uploaded" | "OpenAlex" | "Crossref";
+export type SourceOrigin = "uploaded" | "OpenAlex" | "Crossref" | "Wikipedia";
 
 export interface ExtractedDocument {
   filename: string;
@@ -35,6 +35,7 @@ export interface ManuscriptMetrics {
 export interface MatchSnippet {
   phrase: string;
   sourceFilename: string;
+  sentence: string;
   lengthWords: number;
 }
 

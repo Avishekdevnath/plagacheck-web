@@ -624,9 +624,28 @@ textarea {
 .snippet-list {
   margin: 6px 0 0;
   padding-left: 18px;
-  font-family: var(--font-mono);
   font-size: 13.33px;
   color: var(--ink-body);
+}
+
+.match-hl {
+  background: rgba(180, 83, 9, 0.16);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.snippet-meta {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+
+.snippet-sentence {
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .methodology-box {

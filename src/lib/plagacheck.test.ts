@@ -49,6 +49,8 @@ describe("PlagaCheck client-side analyzer", () => {
     expect(audit.union5GramPct).toBeCloseTo(100 / 6, 2);
     expect(audit.union7GramPct).toBe(0);
     expect(audit.unique5GramPct).toBeCloseTo(100 - 100 / 6, 2);
+    expect(audit.matchSnippets[0]?.phrase).toBe("alpha beta gamma delta epsilon");
+    expect(audit.matchSnippets[0]?.lengthWords).toBe(5);
   });
 
   it("returns empty n-gram set when token count is below window", () => {

@@ -124,21 +124,29 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
       ? `Author: ${result.metadata.studentLine}`
       : `File: ${result.metrics.mainFilename}`
   );
-  page.drawText(authorText, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
   const courseJoined = toWinAnsi(
     [result.metadata.courseCode, result.metadata.courseTitle]
       .filter(Boolean)
       .join(" - ")
   );
-  if (courseJoined) {
-    const courseStr = `Course: ${courseJoined}`;
-    page.drawText(courseStr, {
-      x: PAGE_W - MARGIN - fontReg.widthOfTextAtSize(courseStr, 10),
-      y,
-      size: 10,
-      font: fontReg,
-      color: C.inkMuted,
-    });
+  const courseStr = courseJoined ? `Course: ${courseJoined}` : "";
+  const authorW = fontReg.widthOfTextAtSize(authorText, 10);
+  const courseW = courseStr ? fontReg.widthOfTextAtSize(courseStr, 10) : 0;
+
+  page.drawText(authorText, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
+  if (courseStr) {
+    if (authorW + courseW <= CONTENT_W - 14) {
+      page.drawText(courseStr, {
+        x: PAGE_W - MARGIN - courseW,
+        y,
+        size: 10,
+        font: fontReg,
+        color: C.inkMuted,
+      });
+    } else {
+      y -= 13;
+      page.drawText(courseStr, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
+    }
   }
   y -= 14;
   const deptText = toWinAnsi(
@@ -169,6 +177,7 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
   });
   page.drawText("PLAGIARISM / SIMILARITY", { x: MARGIN + 12, y: y - 16, size: 10, font: fontBold, color: C.inkMuted });
   const simLabel = result.union5GramPct < 1 ? "<1%" : `${result.union5GramPct.toFixed(0)}%`;
+  const simLabelW = fontBold.widthOfTextAtSize(simLabel, 26);
   page.drawText(simLabel, { x: MARGIN + 12, y: y - 46, size: 26, font: fontBold, color: C.teal });
 
   const statusText =
@@ -177,16 +186,25 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
       : result.union5GramPct < 15
         ? "LOW SIMILARITY"
         : "REVIEW MATCHES";
+  const statusTextW = fontBold.widthOfTextAtSize(statusText, 10);
+  const badgeX = MARGIN + 18 + simLabelW;
+  const badgeW = Math.min(MARGIN + leftW - 10 - badgeX, statusTextW + 16);
   page.drawRectangle({
-    x: MARGIN + 72,
+    x: badgeX,
     y: y - 43,
-    width: 124,
+    width: badgeW,
     height: 17,
     color: C.passBg,
     borderColor: C.passGreen,
     borderWidth: 0.7,
   });
-  page.drawText(statusText, { x: MARGIN + 82, y: y - 38, size: 10, font: fontBold, color: C.passGreen });
+  page.drawText(statusText, {
+    x: badgeX + (badgeW - statusTextW) / 2,
+    y: y - 38,
+    size: 10,
+    font: fontBold,
+    color: C.passGreen,
+  });
 
   // Spectrum Bar
   const barW = leftW - 24;

@@ -261,14 +261,22 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
 
           {activeSnippets.length > 0 && (
             <div className="snippets-box">
-              <div className="card-eyebrow" style={{ marginBottom: 4 }}>
-                MATCHED 7-GRAM PHRASES{" "}
-                {selectedSource ? `(${selectedSource})` : "(ALL SOURCES)"}
+              <div className="card-eyebrow" style={{ marginBottom: 6 }}>
+                MATCHED PHRASES &amp; SENTENCE CONTEXT{" "}
+                {selectedSource ? `(${selectedSource})` : "(ALL SOURCES — CLICK A ROW TO FILTER)"}
               </div>
               <ul className="snippet-list">
                 {activeSnippets.slice(0, 8).map((item, idx) => (
-                  <li key={`${item.sourceFilename}-${idx}`}>
-                    "{item.phrase}" — <span>{item.sourceFilename}</span>
+                  <li key={`${item.sourceFilename}-${idx}`} style={{ marginBottom: 6 }}>
+                    <div>
+                      <mark className="match-hl">"{item.phrase}"</mark>{" "}
+                      <span className="snippet-meta">
+                        ({item.lengthWords}-word match — {item.sourceFilename})
+                      </span>
+                    </div>
+                    {item.sentence && (
+                      <div className="snippet-sentence">Context: {item.sentence}</div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -283,7 +291,7 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
             alphabetic sliding <em>n</em>-gram plagiarism detection (<em>n</em> = 5, 7, 10
             consecutive words) against{" "}
             {result.sources.length > 0
-              ? `${result.sources.length} scholarly reference source(s) (${result.onlineCheckedCount} fetched live via OpenAlex/Crossref, ${result.uploadedCheckedCount} uploaded file(s))`
+              ? `${result.sources.length} reference source(s) (${result.onlineCheckedCount} fetched live via OpenAlex, Crossref & Wikipedia, ${result.uploadedCheckedCount} uploaded file(s))`
               : "0 matched sources (document integrity statistics computed)"}
             . Remaining sub-1% overlaps reflect shared technical nomenclature rather than verbatim
             plagiarism.
