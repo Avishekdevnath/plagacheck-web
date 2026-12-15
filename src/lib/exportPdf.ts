@@ -97,6 +97,18 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
   const headerY = PAGE_H - MARGIN - headerH;
   page.drawRectangle({ x: MARGIN, y: headerY, width: CONTENT_W, height: headerH, color: C.headerBg });
   page.drawRectangle({ x: MARGIN + 12, y: headerY + 12, width: 16, height: 16, color: C.teal });
+  page.drawLine({
+    start: { x: MARGIN + 15.5, y: headerY + 20 },
+    end: { x: MARGIN + 18.8, y: headerY + 16.5 },
+    thickness: 1.8,
+    color: C.white,
+  });
+  page.drawLine({
+    start: { x: MARGIN + 18.8, y: headerY + 16.5 },
+    end: { x: MARGIN + 24.8, y: headerY + 23.5 },
+    thickness: 1.8,
+    color: C.white,
+  });
   page.drawText("PlagaCheck", { x: MARGIN + 35, y: headerY + 15, size: 15, font: fontBold, color: C.white });
   page.drawText("Plagiarism & Similarity Report", {
     x: MARGIN + 128,
