@@ -214,44 +214,44 @@ export const EMPTY_METADATA: ReportMetadata = {
 
 export const DEMO_SAMPLE = {
   metadata: {
-    courseCode: "AGRI 412",
-    courseTitle: "Crop Stress Physiology",
+    courseCode: "DEMO 101",
+    courseTitle: "Academic Writing & Research Methods",
     paperTitle:
-      "Physiological Responses and Antioxidant Defense Mechanisms Under Heat Stress in Crops",
-    studentLine: "John Doe (ID: 2026-0042, Roll: 101)",
-    department: "Department of Plant Sciences, State Agricultural University",
+      "Community Microgrids and Grid Resilience: A Sample Review Paper",
+    studentLine: "John Doe (ID: 0000-0001)",
+    department: "Department of Engineering, Sample University",
     auditDate: "15-12-2026",
     stopHeading: "6. References",
   } satisfies ReportMetadata,
   manuscript: {
-    filename: "Sample_Heat_Stress_Manuscript.txt",
+    filename: "sample_paper.txt",
     kind: "text" as const,
     totalPages: 2,
     pagesText: [
       `1. Abstract
-Elevated ambient temperatures during reproductive development impair pollen viability, disrupt thylakoid electron transport, and depress harvest index across temperate and tropical crops. Plants counteract thermal injury by synthesizing heat shock proteins, accumulating compatible osmolytes such as proline and glycine betaine, and upregulating superoxide dismutase, catalase, and ascorbate peroxidase detoxification cycles.`,
-      `2. Synthesis & Field Management
-Agronomic mitigation combines heat-tolerant cultivar selection with targeted foliar osmoprotectants and deficit irrigation scheduling during anthesis. Synthesizing multi-location trial results highlights threshold canopy temperatures above which enzymatic antioxidant protection declines rapidly.
+Decentralized community microgrids combine rooftop solar generation, lithium battery storage, and automated islanding relays to maintain critical power during severe storm outages. By coordinating inverter frequency droop and demand-response scheduling across neighboring buildings, localized feeders reduce peak transformer load and shorten post-disturbance recovery delays across municipal districts.`,
+      `2. Synthesis & System Integration
+Standardized IEEE interconnection protocols allow distributed energy resources to synchronize cleanly with utility distribution lines while isolating faults within milliseconds during voltage sags. Further cost reductions in bidirectional solid-state switchgear continue to expand adoption among hospitals and public campuses.
 
 6. References
-Sample Reference Study (2024). Crop thermal tolerance and antioxidant defense.`,
+Sample Author (2024). Distributed microgrid architecture and resilience.`,
     ],
   } satisfies ExtractedDocument,
   sources: [
     {
-      filename: "Reference_A_Thermal_Physiology.txt",
+      filename: "sample_source_1.txt",
       kind: "text" as const,
-      totalPages: 14,
+      totalPages: 12,
       pagesText: [
-        "High temperature injury triggers membrane lipid peroxidation. Exogenous application stimulates superoxide dismutase catalase and ascorbate peroxidase activity alongside proline accumulation to protect photosynthetic membranes under heat stress.",
+        "Distribution feeders experience high stress during extreme storms. Automated islanding relays help coordinate inverter frequency droop and demand response across neighboring municipal buildings.",
       ],
     },
     {
-      filename: "Reference_B_Canopy_Adaptation.txt",
+      filename: "sample_source_2.txt",
       kind: "text" as const,
-      totalPages: 16,
+      totalPages: 15,
       pagesText: [
-        "Heat shock transcription factors regulate downstream chaperone proteins controlling pollen germination, membrane stability, and cellular homeostasis during episodic heat waves.",
+        "Bidirectional switchgear and standardized interconnection rules allow solar storage installations to isolate faults reliably without disrupting adjacent utility feeders.",
       ],
     },
   ] satisfies ExtractedDocument[],

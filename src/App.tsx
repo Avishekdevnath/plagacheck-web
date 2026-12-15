@@ -319,7 +319,7 @@ export function App() {
                 <input
                   id="meta-code"
                   value={metadata.courseCode}
-                  placeholder="e.g. AGRI 412"
+                  placeholder="e.g. DEMO 101"
                   onChange={(e) => setMetadata({ ...metadata, courseCode: e.target.value })}
                 />
               </div>
@@ -328,7 +328,7 @@ export function App() {
                 <input
                   id="meta-course"
                   value={metadata.courseTitle}
-                  placeholder="e.g. Crop Stress Physiology"
+                  placeholder="e.g. Research Methods"
                   onChange={(e) => setMetadata({ ...metadata, courseTitle: e.target.value })}
                 />
               </div>
@@ -337,7 +337,7 @@ export function App() {
                 <input
                   id="meta-student"
                   value={metadata.studentLine}
-                  placeholder="e.g. John Doe (ID: 2026-0042)"
+                  placeholder="e.g. John Doe (ID: 0000-0001)"
                   onChange={(e) => setMetadata({ ...metadata, studentLine: e.target.value })}
                 />
               </div>
@@ -346,7 +346,7 @@ export function App() {
                 <input
                   id="meta-dept"
                   value={metadata.department}
-                  placeholder="e.g. Department of Plant Sciences"
+                  placeholder="e.g. Department of Engineering, Sample University"
                   onChange={(e) => setMetadata({ ...metadata, department: e.target.value })}
                 />
               </div>
