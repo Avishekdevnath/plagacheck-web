@@ -1,5 +1,6 @@
 import * as pdfjsLib from "pdfjs-dist";
 import type { ExtractedDocument } from "../types";
+import { reconstructPageLines, type PdfTextSpan } from "./plagacheck";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -23,6 +24,7 @@ export async function extractDocumentFromFile(
       pagesText: pagesText.length > 0 ? pagesText : [raw],
       totalPages: Math.max(1, pagesText.length),
       kind: "text",
+      sourceOrigin: "uploaded",
     };
   }
 
@@ -34,23 +36,21 @@ export async function extractDocumentFromFile(
   for (let i = 1; i <= pdf.numPages; i += 1) {
     const page = await pdf.getPage(i);
     const content = await page.getTextContent();
-    const lines: string[] = [];
-    let currentLine = "";
+    const spans: PdfTextSpan[] = [];
 
     for (const item of content.items) {
-      if (!("str" in item)) continue;
-      currentLine += item.str;
-      if (item.hasEOL) {
-        lines.push(currentLine.trimEnd());
-        currentLine = "";
-      } else {
-        currentLine += " ";
-      }
+      if (!("str" in item) || !item.str) continue;
+      const tr = item.transform as number[];
+      spans.push({
+        str: item.str,
+        x: tr[4] ?? 0,
+        y: tr[5] ?? 0,
+        w: Math.abs(item.width ?? 0),
+        h: Math.abs(tr[3] ?? 11) || 11,
+      });
     }
-    if (currentLine.trim()) {
-      lines.push(currentLine.trim());
-    }
-    pagesText.push(lines.join("\n"));
+
+    pagesText.push(reconstructPageLines(spans));
     onProgress?.(i, pdf.numPages);
   }
 
@@ -61,5 +61,6 @@ export async function extractDocumentFromFile(
     pagesText,
     totalPages: pdf.numPages,
     kind: "pdf",
+    sourceOrigin: "uploaded",
   };
 }

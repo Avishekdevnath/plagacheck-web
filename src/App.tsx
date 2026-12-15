@@ -8,6 +8,7 @@ import {
   DEMO_SAMPLE,
   EMPTY_METADATA,
   extractBodyPages,
+  extractDocumentMetadata,
   inferPaperTitle,
   runPlagaCheck,
 } from "./lib/plagacheck";
@@ -55,10 +56,10 @@ export function App() {
         setStatusMsg(`Extracting ${file.name} (page ${pg}/${tot})...`);
       });
       setManuscript(doc);
-      if (!metadata.paperTitle.trim()) {
-        setMetadata((prev) => ({ ...prev, paperTitle: inferPaperTitle(doc) }));
-      }
-      setStatusMsg(`Ready: ${doc.filename} (${doc.totalPages} pp.).`);
+      const parsedMeta = extractDocumentMetadata(doc, metadata.auditDate, metadata.stopHeading);
+      setMetadata(parsedMeta);
+      const detectedTag = parsedMeta.studentLine ? ` • ${parsedMeta.studentLine}` : "";
+      setStatusMsg(`Ready: ${doc.filename} (${doc.totalPages} pp.${detectedTag}).`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to read manuscript.");
     } finally {
@@ -113,13 +114,20 @@ export function App() {
 
     setBusy(true);
     try {
+      const parsedFallback = extractDocumentMetadata(
+        activeDoc,
+        metadata.auditDate,
+        metadata.stopHeading
+      );
       const effectiveMeta: ReportMetadata = {
         ...metadata,
-        paperTitle: metadata.paperTitle.trim() || inferPaperTitle(activeDoc),
+        paperTitle: metadata.paperTitle.trim() || parsedFallback.paperTitle || inferPaperTitle(activeDoc),
+        courseCode: metadata.courseCode.trim() || parsedFallback.courseCode,
+        courseTitle: metadata.courseTitle.trim() || parsedFallback.courseTitle,
+        studentLine: metadata.studentLine.trim() || parsedFallback.studentLine,
+        department: metadata.department.trim() || parsedFallback.department,
       };
-      if (!metadata.paperTitle.trim()) {
-        setMetadata(effectiveMeta);
-      }
+      setMetadata(effectiveMeta);
 
       let combinedCorpus = [...sources];
       let warningNote = "";

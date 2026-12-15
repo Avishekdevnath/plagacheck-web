@@ -6,7 +6,10 @@ import {
   computeManuscriptMetrics,
   computeNgramSet,
   DEMO_SAMPLE,
+  extractBodyPages,
+  extractDocumentMetadata,
   inferPaperTitle,
+  reconstructPageLines,
   runPlagaCheck,
   tokenize,
 } from "./plagacheck";
@@ -81,5 +84,51 @@ describe("PlagaCheck client-side analyzer", () => {
     );
     expect(queries.length).toBeGreaterThan(0);
     expect(inferPaperTitle(DEMO_SAMPLE.manuscript).length).toBeGreaterThan(3);
+  });
+
+  it("extracts dynamic metadata from two-column cover pages and skips cover/TOC in body pages", () => {
+    const docWithCover = {
+      filename: "assignment_sample.pdf",
+      kind: "pdf" as const,
+      totalPages: 4,
+      pagesText: [
+        [
+          "Example Agricultural University",
+          "Department of Horticulture",
+          "Course Title: Plant Stress Physiology",
+          "Course Code: BIO 513",
+          "Assignment Title : ROLE OF HORMONE SIGNALING IN",
+          "ABIOTIC STRESS TOLERANCE",
+          "Submitted to:\tSubmitted by:",
+          "Prof. Alex Instructor\tJane Student",
+          "Department of Horticulture\tRegistration No: 21-009999",
+          "\tRoll No: 1234",
+        ].join("\n"),
+        "Table of Contents\n1. Abstract 1\n6. References 3",
+        "1. Abstract\nThis full paragraph explains hormone signaling across abiotic stress conditions in plants.\n\nSecond paragraph discusses downstream antioxidant pathways and cellular redox balance cleanly.",
+        "6. References\nDoe, J. (2024). Journal of Botany.",
+      ],
+    };
+
+    const meta = extractDocumentMetadata(docWithCover, "15-12-2026", "6. References");
+    expect(meta.courseCode).toBe("BIO 513");
+    expect(meta.courseTitle).toBe("Plant Stress Physiology");
+    expect(meta.paperTitle).toBe("Role of Hormone Signaling in Abiotic Stress Tolerance");
+    expect(meta.studentLine).toBe("Jane Student (Reg: 21-009999, Roll: 1234)");
+    expect(meta.department).toContain("Department of Horticulture");
+
+    const bodyPages = extractBodyPages(docWithCover.pagesText, "6. References");
+    expect(bodyPages).toHaveLength(1);
+    const { metrics } = computeManuscriptMetrics(docWithCover, "6. References");
+    expect(metrics.bodyPages).toBe(1);
+    expect(metrics.paragraphs).toBe(2);
+  });
+
+  it("reconstructs paragraph breaks and tabs from PDF span coordinates", () => {
+    const text = reconstructPageLines([
+      { str: "First paragraph line.", x: 50, y: 700, w: 120, h: 12 },
+      { str: "Second paragraph line.", x: 50, y: 670, w: 130, h: 12 },
+    ]);
+    expect(text).toBe("First paragraph line.\n\nSecond paragraph line.");
   });
 });
