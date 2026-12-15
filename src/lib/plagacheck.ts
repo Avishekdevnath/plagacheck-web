@@ -97,15 +97,23 @@ function deterministicReportId(seed: string): string {
   return `PC-${(hash >>> 0).toString(16).toUpperCase().padStart(6, "0").slice(0, 6)}`;
 }
 
+export function inferPaperTitle(doc: ExtractedDocument): string {
+  const firstPage = (doc.pagesText[0] ?? "").trim();
+  const candidateLines = firstPage
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length >= 12 && l.length <= 160 && !/^(abstract|1\.|page\s*\d)/i.test(l));
+  if (candidateLines.length > 0 && candidateLines[0].split(/\s+/).length >= 3) {
+    return candidateLines[0];
+  }
+  return doc.filename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+}
+
 export function runPlagaCheck(
   manuscript: ExtractedDocument,
   corpusDocs: ExtractedDocument[],
   metadata: ReportMetadata
 ): PlagaCheckResult {
-  if (corpusDocs.length === 0) {
-    throw new Error("At least one reference source document is required.");
-  }
-
   const { metrics, bodyTokens } = computeManuscriptMetrics(manuscript, metadata.stopHeading);
   const body5 = slidingNgrams(bodyTokens, 5);
   const body7 = slidingNgrams(bodyTokens, 7);
@@ -159,6 +167,8 @@ export function runPlagaCheck(
       overlap5GramPct,
       overlap7GramPct,
       matched7Grams,
+      url: src.url,
+      sourceOrigin: src.sourceOrigin ?? "uploaded",
     });
   }
 
@@ -185,6 +195,11 @@ export function runPlagaCheck(
   const union7GramPct = (u7Count / Math.max(1, body7.length)) * 100;
   const union10GramPct = (u10Count / Math.max(1, body10.length)) * 100;
 
+  const onlineCheckedCount = corpusDocs.filter(
+    (d) => d.sourceOrigin === "OpenAlex" || d.sourceOrigin === "Crossref"
+  ).length;
+  const uploadedCheckedCount = corpusDocs.length - onlineCheckedCount;
+
   return {
     reportId: deterministicReportId(`${manuscript.filename}:${metrics.wordsAlpha}`),
     auditDate: metadata.auditDate,
@@ -199,6 +214,8 @@ export function runPlagaCheck(
     unique5GramPct: Math.max(0, 100 - union5GramPct),
     unique7GramPct: Math.max(0, 100 - union7GramPct),
     matchSnippets: snippets,
+    onlineCheckedCount,
+    uploadedCheckedCount,
   };
 }
 

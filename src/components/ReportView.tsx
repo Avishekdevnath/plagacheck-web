@@ -210,7 +210,20 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
                     <td className="center-col">
                       <span className={`rank-badge ${rankClass}`}>{src.rank}</span>
                     </td>
-                    <td className="mono-cell">{src.filename}</td>
+                    <td className="mono-cell">
+                      {src.filename}
+                      {src.url && (
+                        <a
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="source-link"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          [{src.sourceOrigin ?? "DOI"}]
+                        </a>
+                      )}
+                    </td>
                     <td className="num-col">{src.pages}</td>
                     <td className="num-col">{src.tokens.toLocaleString()}</td>
                     <td className="center-col">
@@ -264,10 +277,12 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
             {result.metrics.wordsAlpha.toLocaleString()} alphabetic tokens) inside your browser
             with bibliography stop-markers and line-break hyphens normalized prior to lowercase
             alphabetic sliding <em>n</em>-gram matching (<em>n</em> = 5, 7, 10 consecutive words)
-            against all {result.sources.length} uploaded reference PDF/text source(s). Remaining
-            sub-1% overlaps reflect shared technical nomenclature rather than verbatim copying.
-            Report generated autonomously by <strong>PlagaCheck</strong> without external
-            commercial database crawls.
+            against{" "}
+            {result.sources.length > 0
+              ? `${result.sources.length} reference source(s) (${result.onlineCheckedCount} fetched live via OpenAlex/Crossref, ${result.uploadedCheckedCount} uploaded file(s))`
+              : "0 matched sources (document integrity statistics computed)"}
+            . Remaining sub-1% overlaps reflect shared technical nomenclature rather than verbatim
+            copying.
           </div>
         </div>
       </article>

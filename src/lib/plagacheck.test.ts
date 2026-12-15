@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { buildPlagaCheckPdf } from "./exportPdf";
+import { extractSearchQueries, reconstructOpenAlexAbstract } from "./onlineSources";
 import {
   computeManuscriptMetrics,
   computeNgramSet,
   DEMO_SAMPLE,
+  inferPaperTitle,
   runPlagaCheck,
   tokenize,
 } from "./plagacheck";
@@ -50,14 +52,34 @@ describe("PlagaCheck client-side analyzer", () => {
     expect(computeNgramSet(["one", "two"], 5).size).toBe(0);
   });
 
-  it("exports a valid 1-page A4 PDF report via pdf-lib", async () => {
-    const audit = runPlagaCheck(
-      DEMO_SAMPLE.manuscript,
-      DEMO_SAMPLE.sources,
-      DEMO_SAMPLE.metadata
-    );
+  it("exports a valid 1-page A4 PDF report via pdf-lib with Unicode titles sanitized", async () => {
+    const unicodeMeta = {
+      ...DEMO_SAMPLE.metadata,
+      paperTitle: "Heat Tolerance – Meta‐Analysis & Yield (α‐amylase)",
+      studentLine: "",
+      courseCode: "",
+      courseTitle: "",
+      department: "",
+    };
+    const audit = runPlagaCheck(DEMO_SAMPLE.manuscript, DEMO_SAMPLE.sources, unicodeMeta);
     const bytes = await buildPlagaCheckPdf(audit);
     const loaded = await PDFDocument.load(bytes);
     expect(loaded.getPageCount()).toBe(1);
+  });
+
+  it("reconstructs OpenAlex inverted abstracts and extracts queries", () => {
+    const abs = reconstructOpenAlexAbstract({
+      Microgrids: [0],
+      improve: [1],
+      grid: [2],
+      resilience: [3],
+    });
+    expect(abs).toBe("Microgrids improve grid resilience");
+    const queries = extractSearchQueries(
+      "Community microgrids combine solar generation and battery storage systems during severe outages.",
+      "Community_Microgrids.pdf"
+    );
+    expect(queries.length).toBeGreaterThan(0);
+    expect(inferPaperTitle(DEMO_SAMPLE.manuscript).length).toBeGreaterThan(3);
   });
 });

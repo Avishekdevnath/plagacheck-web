@@ -21,8 +21,17 @@ const C = {
   borderGray: rgb(203 / 255, 213 / 255, 225 / 255),
 };
 
+function toWinAnsi(text: string): string {
+  return text
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\u00A0/g, " ")
+    .replace(/[^\x20-\x7E\xA1-\xFF]/g, "?");
+}
+
 function wrapLines(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
+  const words = toWinAnsi(text).split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let line = "";
   for (const w of words) {
@@ -110,13 +119,17 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
   }
 
   y -= 2;
-  const authorText = result.metadata.studentLine
-    ? `Author: ${result.metadata.studentLine}`
-    : `File: ${result.metrics.mainFilename}`;
+  const authorText = toWinAnsi(
+    result.metadata.studentLine
+      ? `Author: ${result.metadata.studentLine}`
+      : `File: ${result.metrics.mainFilename}`
+  );
   page.drawText(authorText, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
-  const courseJoined = [result.metadata.courseCode, result.metadata.courseTitle]
-    .filter(Boolean)
-    .join(" — ");
+  const courseJoined = toWinAnsi(
+    [result.metadata.courseCode, result.metadata.courseTitle]
+      .filter(Boolean)
+      .join(" - ")
+  );
   if (courseJoined) {
     const courseStr = `Course: ${courseJoined}`;
     page.drawText(courseStr, {
@@ -128,9 +141,11 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
     });
   }
   y -= 14;
-  const deptText = result.metadata.department
-    ? `Department: ${result.metadata.department}`
-    : `Manuscript: ${result.metrics.mainFilename}`;
+  const deptText = toWinAnsi(
+    result.metadata.department
+      ? `Department: ${result.metadata.department}`
+      : `Manuscript: ${result.metrics.mainFilename}`
+  );
   page.drawText(deptText, { x: MARGIN, y, size: 10, font: fontReg, color: C.inkMuted });
   y -= 10;
   page.drawLine({ start: { x: MARGIN, y }, end: { x: PAGE_W - MARGIN, y }, thickness: 1, color: C.inkBlack });
@@ -244,14 +259,15 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
   page.drawText("7-Gram", { x: MARGIN + 482, y: y - 13, size: 10, font: fontBold, color: C.inkBlack });
 
   y -= 22;
-  const maxShown = Math.min(result.sources.length, 10);
+  const maxShown = Math.min(result.sources.length, 8);
   for (let i = 0; i < maxShown; i += 1) {
     const src = result.sources[i];
     const badgeColor = src.rank === 1 ? C.amber : src.rank <= 3 ? C.brandBlue : C.inkMuted;
     page.drawRectangle({ x: MARGIN + 5, y: y - 12, width: 15, height: 14, color: badgeColor });
     page.drawText(String(src.rank), { x: MARGIN + 9.5, y: y - 9, size: 10, font: fontBold, color: C.white });
 
-    const nameTrimmed = src.filename.length > 42 ? `${src.filename.slice(0, 39)}...` : src.filename;
+    const cleanName = toWinAnsi(src.filename);
+    const nameTrimmed = cleanName.length > 42 ? `${cleanName.slice(0, 39)}...` : cleanName;
     page.drawText(nameTrimmed, { x: MARGIN + 30, y: y - 9, size: 10, font: fontReg, color: C.inkBlack });
     page.drawText(String(src.pages), { x: MARGIN + 320, y: y - 9, size: 10, font: fontReg, color: C.inkBlack });
     page.drawText(formatNum(src.tokens), { x: MARGIN + 365, y: y - 9, size: 10, font: fontReg, color: C.inkBlack });

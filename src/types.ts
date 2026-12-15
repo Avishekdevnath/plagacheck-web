@@ -1,8 +1,12 @@
+export type SourceOrigin = "uploaded" | "OpenAlex" | "Crossref";
+
 export interface ExtractedDocument {
   filename: string;
   pagesText: string[];
   totalPages: number;
   kind: "pdf" | "text";
+  url?: string;
+  sourceOrigin?: SourceOrigin;
 }
 
 export interface ReportMetadata {
@@ -42,6 +46,8 @@ export interface SourceComparison {
   overlap5GramPct: number;
   overlap7GramPct: number;
   matched7Grams: string[];
+  url?: string;
+  sourceOrigin?: SourceOrigin;
 }
 
 export interface PlagaCheckResult {
@@ -58,4 +64,6 @@ export interface PlagaCheckResult {
   unique5GramPct: number;
   unique7GramPct: number;
   matchSnippets: MatchSnippet[];
+  onlineCheckedCount: number;
+  uploadedCheckedCount: number;
 }

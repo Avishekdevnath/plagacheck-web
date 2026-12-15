@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, Moon, Play, Sun, Trash2, Upload } from "lucide-react";
+import { ChevronDown, FileText, Moon, Play, Sun, Trash2, Upload } from "lucide-react";
 import { ReportView } from "./components/ReportView";
 import { buildPlagaCheckPdf } from "./lib/exportPdf";
+import { fetchOnlineScholarlySources } from "./lib/onlineSources";
 import { extractDocumentFromFile } from "./lib/pdfExtract";
-import { DEMO_SAMPLE, EMPTY_METADATA, runPlagaCheck } from "./lib/plagacheck";
+import {
+  DEMO_SAMPLE,
+  EMPTY_METADATA,
+  extractBodyPages,
+  inferPaperTitle,
+  runPlagaCheck,
+} from "./lib/plagacheck";
 import type { ExtractedDocument, PlagaCheckResult, ReportMetadata } from "./types";
 
 type Theme = "light" | "dark";
@@ -21,6 +28,7 @@ export function App() {
   const [manuscript, setManuscript] = useState<ExtractedDocument | null>(null);
   const [pastedText, setPastedText] = useState("");
   const [sources, setSources] = useState<ExtractedDocument[]>([]);
+  const [autoOnline, setAutoOnline] = useState(true);
   const [metadata, setMetadata] = useState<ReportMetadata>(EMPTY_METADATA);
   const [result, setResult] = useState<PlagaCheckResult | null>(null);
   const [isDemo, setIsDemo] = useState(false);
@@ -44,10 +52,13 @@ export function App() {
     setBusy(true);
     try {
       const doc = await extractDocumentFromFile(file, (pg, tot) => {
-        setStatusMsg(`Extracting manuscript ${file.name} (page ${pg}/${tot})...`);
+        setStatusMsg(`Extracting ${file.name} (page ${pg}/${tot})...`);
       });
       setManuscript(doc);
-      setStatusMsg(`Loaded manuscript ${doc.filename} (${doc.totalPages} pp.).`);
+      if (!metadata.paperTitle.trim()) {
+        setMetadata((prev) => ({ ...prev, paperTitle: inferPaperTitle(doc) }));
+      }
+      setStatusMsg(`Ready: ${doc.filename} (${doc.totalPages} pp.).`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to read manuscript.");
     } finally {
@@ -67,13 +78,13 @@ export function App() {
         const doc = await extractDocumentFromFile(f, (pg, tot) => {
           setStatusMsg(`Extracting source ${i + 1}/${list.length}: ${f.name} (${pg}/${tot})...`);
         });
-        nextDocs.push(doc);
+        nextDocs.push({ ...doc, sourceOrigin: "uploaded" });
       }
       setSources((prev) => {
         const existingNames = new Set(nextDocs.map((d) => d.filename));
         return [...prev.filter((p) => !existingNames.has(p.filename)), ...nextDocs];
       });
-      setStatusMsg(`Loaded ${nextDocs.length} reference file(s).`);
+      setStatusMsg(`Added ${nextDocs.length} reference file(s).`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to read reference files.");
     } finally {
@@ -81,7 +92,7 @@ export function App() {
     }
   }
 
-  function handleRunAudit() {
+  async function handleRunAudit() {
     setErrorMsg("");
     const activeDoc: ExtractedDocument | null =
       inputMode === "paste"
@@ -96,18 +107,46 @@ export function App() {
         : manuscript;
 
     if (!activeDoc) {
-      setErrorMsg("Upload a manuscript PDF/TXT or paste text before running the audit.");
-      return;
-    }
-    if (sources.length === 0) {
-      setErrorMsg("Upload at least one reference PDF or text document in Source Corpus.");
+      setErrorMsg("Upload a manuscript PDF/TXT or paste text to start.");
       return;
     }
 
-    const audit = runPlagaCheck(activeDoc, sources, metadata);
-    setResult(audit);
-    setIsDemo(false);
-    setStatusMsg(`Audit complete (${audit.metrics.wordsAlpha.toLocaleString()} tokens scanned).`);
+    setBusy(true);
+    try {
+      const effectiveMeta: ReportMetadata = {
+        ...metadata,
+        paperTitle: metadata.paperTitle.trim() || inferPaperTitle(activeDoc),
+      };
+      if (!metadata.paperTitle.trim()) {
+        setMetadata(effectiveMeta);
+      }
+
+      let combinedCorpus = [...sources];
+      let warningNote = "";
+
+      if (autoOnline) {
+        const bodySample = extractBodyPages(activeDoc.pagesText, effectiveMeta.stopHeading).join("\n");
+        const { docs: onlineDocs, warnings } = await fetchOnlineScholarlySources(
+          bodySample,
+          effectiveMeta.paperTitle,
+          (msg) => setStatusMsg(msg)
+        );
+        combinedCorpus = [...sources, ...onlineDocs];
+        if (warnings.length > 0) warningNote = warnings[0];
+      }
+
+      const audit = runPlagaCheck(activeDoc, combinedCorpus, effectiveMeta);
+      setResult(audit);
+      setIsDemo(false);
+      setStatusMsg(
+        warningNote ||
+          `Completed: ${audit.metrics.wordsAlpha.toLocaleString()} words checked against ${audit.sources.length} source(s).`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Audit failed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function handleLoadDemo() {
@@ -115,7 +154,7 @@ export function App() {
     setMetadata(DEMO_SAMPLE.metadata);
     setResult(runPlagaCheck(DEMO_SAMPLE.manuscript, DEMO_SAMPLE.sources, DEMO_SAMPLE.metadata));
     setIsDemo(true);
-    setStatusMsg("Loaded built-in sample audit.");
+    setStatusMsg("Loaded sample report (John Doe).");
   }
 
   async function handleDownloadPdf() {
@@ -173,7 +212,7 @@ export function App() {
       <main className="workspace">
         <aside className="sidebar">
           <div className="panel">
-            <h2 className="panel-title">1. Target Manuscript</h2>
+            <h2 className="panel-title">Submit Manuscript</h2>
             <div className="mode-tabs">
               <button
                 type="button"
@@ -209,7 +248,7 @@ export function App() {
                 >
                   <Upload size={18} style={{ marginBottom: 4, color: "var(--accent-teal)" }} />
                   <div className="dropzone-main">Select or Drop Manuscript PDF / TXT</div>
-                  <div className="dropzone-sub">Processed directly in browser (no size limit)</div>
+                  <div className="dropzone-sub">No extra reference upload required</div>
                 </div>
                 <input
                   ref={manuscriptInputRef}
@@ -240,77 +279,51 @@ export function App() {
                 <label htmlFor="paste-manuscript">Manuscript Prose</label>
                 <textarea
                   id="paste-manuscript"
-                  rows={6}
+                  rows={7}
                   value={pastedText}
                   onChange={(e) => setPastedText(e.target.value)}
-                  placeholder="Paste full assignment text here..."
+                  placeholder="Paste full assignment or paper text here..."
                 />
               </div>
             )}
-          </div>
 
-          <div className="panel">
-            <h2 className="panel-title">
-              <span>2. Reference Sources</span>
-              <span>{sources.length} file(s)</span>
-            </h2>
-            <div
-              className="dropzone"
-              role="button"
-              tabIndex={0}
-              onClick={() => sourcesInputRef.current?.click()}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") sourcesInputRef.current?.click();
-              }}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                void handleSourceFiles(e.dataTransfer.files);
-              }}
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={autoOnline}
+                onChange={(e) => setAutoOnline(e.target.checked)}
+              />
+              <span>Automatically compare against online scholarly literature (OpenAlex &amp; Crossref)</span>
+            </label>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: "100%", justifyContent: "center", marginTop: 12 }}
+              onClick={() => void handleRunAudit()}
+              disabled={busy}
             >
-              <FileText size={18} style={{ marginBottom: 4, color: "var(--accent-teal)" }} />
-              <div className="dropzone-main">Add Reference PDFs / TXT Files</div>
-              <div className="dropzone-sub">Select multiple primary papers from Source/</div>
-            </div>
-            <input
-              ref={sourcesInputRef}
-              type="file"
-              accept=".pdf,.txt,.md"
-              multiple
-              hidden
-              onChange={(e) => void handleSourceFiles(e.target.files)}
-            />
-            {sources.length > 0 && (
-              <ul className="file-chip-list">
-                {sources.map((src) => (
-                  <li key={src.filename} className="file-chip">
-                    <span className="file-chip-name">{src.filename}</span>
-                    <span className="file-chip-meta">{src.totalPages} pp.</span>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Remove ${src.filename}`}
-                      onClick={() =>
-                        setSources((prev) => prev.filter((item) => item.filename !== src.filename))
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+              <Play size={15} />
+              {busy ? "Checking Literature..." : "Run PlagaCheck Audit"}
+            </button>
+
+            {statusMsg && <div className="status-banner">{statusMsg}</div>}
+            {errorMsg && <div className="status-banner error-banner">{errorMsg}</div>}
           </div>
 
-          <div className="panel">
-            <h2 className="panel-title">3. Report Metadata</h2>
+          <details className="panel accordion">
+            <summary>
+              <span>Optional: Details &amp; Local Reference PDFs ({sources.length})</span>
+              <ChevronDown size={15} />
+            </summary>
+
             <div className="field-grid">
               <div className="field">
-                <label htmlFor="meta-title">Assignment Title</label>
+                <label htmlFor="meta-title">Paper / Assignment Title</label>
                 <input
                   id="meta-title"
                   value={metadata.paperTitle}
-                  placeholder="Enter paper or assignment title"
+                  placeholder="Auto-detected from PDF if blank"
                   onChange={(e) => setMetadata({ ...metadata, paperTitle: e.target.value })}
                 />
               </div>
@@ -333,7 +346,7 @@ export function App() {
                 />
               </div>
               <div className="field">
-                <label htmlFor="meta-student">Student / ID</label>
+                <label htmlFor="meta-student">Author / Student ID</label>
                 <input
                   id="meta-student"
                   value={metadata.studentLine}
@@ -361,20 +374,55 @@ export function App() {
               </div>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: "100%", justifyContent: "center", marginTop: 12 }}
-              onClick={handleRunAudit}
-              disabled={busy}
-            >
-              <Play size={15} />
-              {busy ? "Extracting PDFs..." : "Run PlagaCheck Audit"}
-            </button>
-
-            {statusMsg && <div className="status-banner">{statusMsg}</div>}
-            {errorMsg && <div className="status-banner error-banner">{errorMsg}</div>}
-          </div>
+            <div style={{ marginTop: 14 }}>
+              <div
+                className="dropzone"
+                role="button"
+                tabIndex={0}
+                onClick={() => sourcesInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") sourcesInputRef.current?.click();
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  void handleSourceFiles(e.dataTransfer.files);
+                }}
+              >
+                <FileText size={16} style={{ marginBottom: 4, color: "var(--accent-teal)" }} />
+                <div className="dropzone-main">Optional: Add Specific Reference PDFs</div>
+                <div className="dropzone-sub">Compare private PDFs alongside online papers</div>
+              </div>
+              <input
+                ref={sourcesInputRef}
+                type="file"
+                accept=".pdf,.txt,.md"
+                multiple
+                hidden
+                onChange={(e) => void handleSourceFiles(e.target.files)}
+              />
+              {sources.length > 0 && (
+                <ul className="file-chip-list">
+                  {sources.map((src) => (
+                    <li key={src.filename} className="file-chip">
+                      <span className="file-chip-name">{src.filename}</span>
+                      <span className="file-chip-meta">{src.totalPages} pp.</span>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`Remove ${src.filename}`}
+                        onClick={() =>
+                          setSources((prev) => prev.filter((item) => item.filename !== src.filename))
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </details>
         </aside>
 
         {result ? (
@@ -402,25 +450,25 @@ export function App() {
                 <span className="sheet-brand">PlagaCheck</span>
                 <span className="sheet-sub">Similarity &amp; Originality Report</span>
               </div>
-              <div className="sheet-meta-id">Awaiting Documents</div>
+              <div className="sheet-meta-id">Awaiting Manuscript</div>
             </div>
             <div className="sheet-body empty-state">
-              <h2>Ready to Audit a Manuscript</h2>
+              <h2>Upload a Manuscript to Begin</h2>
               <p>
-                Upload your assignment PDF or paste prose on the left, add one or more
-                reference PDFs under <strong>Reference Sources</strong>, and click{" "}
-                <strong>Run PlagaCheck Audit</strong>. All text extraction and{" "}
-                <em>n</em>-gram matching runs inside your browser with no file-size cap.
+                Just upload your manuscript PDF/TXT (or paste text) on the left and click{" "}
+                <strong>Run PlagaCheck Audit</strong>. PlagaCheck automatically checks your prose
+                against open scholarly literature via OpenAlex and Crossref directly in your
+                browser — no reference uploads or metadata forms required.
               </p>
               <ol className="empty-steps">
                 <li>
-                  <strong>Target Manuscript:</strong> Upload a full PDF/TXT or paste text.
+                  <strong>Drop Manuscript:</strong> PDF extraction runs client-side with zero upload caps.
                 </li>
                 <li>
-                  <strong>Reference Sources:</strong> Select primary source PDFs to compare against.
+                  <strong>Automatic Literature Scan:</strong> Compares 5-, 7-, and 10-word sequences against matching scholarly works.
                 </li>
                 <li>
-                  <strong>Export:</strong> Inspect ranked source overlaps and download a 1-page A4 PDF report.
+                  <strong>1-Page PDF Export:</strong> Download a formatted Turnitin-style summary report or print cleanly to A4.
                 </li>
               </ol>
               <button type="button" className="btn" onClick={handleLoadDemo}>
