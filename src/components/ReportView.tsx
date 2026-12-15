@@ -16,7 +16,11 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
     result.union5GramPct < 1 ? "<1%" : `${result.union5GramPct.toFixed(0)}%`;
   const simBarPct = Math.max(3, Math.min(100, result.union5GramPct));
   const statusLabel =
-    result.union5GramPct < 15 ? "ORIGINAL SYNTHESIS" : "REVIEW MATCHES";
+    result.union5GramPct < 1
+      ? "NO PLAGIARISM FOUND"
+      : result.union5GramPct < 15
+        ? "LOW SIMILARITY"
+        : "REVIEW MATCHES";
 
   const activeSnippets = selectedSource
     ? result.matchSnippets.filter((s) => s.sourceFilename === selectedSource)
@@ -62,7 +66,7 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
               </svg>
             </span>
             <span className="sheet-brand">PlagaCheck</span>
-            <span className="sheet-sub">Similarity &amp; Originality Report</span>
+            <span className="sheet-sub">Plagiarism &amp; Similarity Report</span>
           </div>
           <div className="sheet-meta-id">
             Report ID: {result.reportId} | {result.auditDate}
@@ -100,7 +104,7 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
 
           <div className="hero-split">
             <div className="hero-card">
-              <div className="card-eyebrow">SIMILARITY INDEX</div>
+              <div className="card-eyebrow">PLAGIARISM / SIMILARITY INDEX</div>
               <div className="sim-headline">
                 <span className="sim-big">{simLabel}</span>
                 <span className="status-box">{statusLabel}</span>
@@ -111,7 +115,7 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
               <table className="kv-table">
                 <tbody>
                   <tr>
-                    <td>5-Gram Similarity Index</td>
+                    <td>Plagiarism / 5-Gram Similarity</td>
                     <td>{result.union5GramPct.toFixed(2)}%</td>
                   </tr>
                   <tr>
@@ -119,11 +123,11 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
                     <td>{result.union7GramPct.toFixed(2)}%</td>
                   </tr>
                   <tr>
-                    <td>10-Gram Exact Verbatim</td>
+                    <td>10-Gram Verbatim Copy</td>
                     <td>{result.union10GramPct.toFixed(2)}%</td>
                   </tr>
                   <tr>
-                    <td>Unique Corpus Content</td>
+                    <td>Unique / Original Content</td>
                     <td style={{ color: "var(--accent-teal)" }}>
                       {result.unique5GramPct.toFixed(2)}%
                     </td>
@@ -272,17 +276,17 @@ export function ReportView({ result, isDemo, onDownloadPdf, exporting }: ReportV
           )}
 
           <div className="methodology-box">
-            <strong>Audit Parameters &amp; Scope:</strong> <strong>PlagaCheck</strong> scanned 100%
-            of the prose across {result.metrics.bodyPages} body page(s) (
+            <strong>Plagiarism Check Methodology &amp; Scope:</strong> <strong>PlagaCheck</strong>{" "}
+            checked 100% of the prose across {result.metrics.bodyPages} body page(s) (
             {result.metrics.wordsAlpha.toLocaleString()} alphabetic tokens) inside your browser
             with bibliography stop-markers and line-break hyphens normalized prior to lowercase
-            alphabetic sliding <em>n</em>-gram matching (<em>n</em> = 5, 7, 10 consecutive words)
-            against{" "}
+            alphabetic sliding <em>n</em>-gram plagiarism detection (<em>n</em> = 5, 7, 10
+            consecutive words) against{" "}
             {result.sources.length > 0
-              ? `${result.sources.length} reference source(s) (${result.onlineCheckedCount} fetched live via OpenAlex/Crossref, ${result.uploadedCheckedCount} uploaded file(s))`
+              ? `${result.sources.length} scholarly reference source(s) (${result.onlineCheckedCount} fetched live via OpenAlex/Crossref, ${result.uploadedCheckedCount} uploaded file(s))`
               : "0 matched sources (document integrity statistics computed)"}
             . Remaining sub-1% overlaps reflect shared technical nomenclature rather than verbatim
-            copying.
+            plagiarism.
           </div>
         </div>
       </article>

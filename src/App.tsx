@@ -198,7 +198,7 @@ export function App() {
             </svg>
           </span>
           <span className="brand-name">PlagaCheck</span>
-          <span className="brand-sub">Document Originality &amp; Corpus Similarity</span>
+          <span className="brand-sub">Plagiarism &amp; Originality Checker</span>
         </div>
 
         <div className="topbar-actions">
@@ -312,7 +312,7 @@ export function App() {
               disabled={busy}
             >
               <Play size={15} />
-              {busy ? "Checking Literature..." : "Run PlagaCheck Audit"}
+              {busy ? "Checking Plagiarism..." : "Run Plagiarism Check"}
             </button>
 
             {statusMsg && <div className="status-banner">{statusMsg}</div>}
@@ -456,17 +456,17 @@ export function App() {
                   </svg>
                 </span>
                 <span className="sheet-brand">PlagaCheck</span>
-                <span className="sheet-sub">Similarity &amp; Originality Report</span>
+                <span className="sheet-sub">Plagiarism &amp; Similarity Report</span>
               </div>
               <div className="sheet-meta-id">Awaiting Manuscript</div>
             </div>
             <div className="sheet-body empty-state">
-              <h2>Upload a Manuscript to Begin</h2>
+              <h2>Upload a Manuscript to Check Plagiarism</h2>
               <p>
-                Just upload your manuscript PDF/TXT (or paste text) on the left and click{" "}
-                <strong>Run PlagaCheck Audit</strong>. PlagaCheck automatically checks your prose
-                against open scholarly literature via OpenAlex and Crossref directly in your
-                browser — no reference uploads or metadata forms required.
+                Upload your manuscript PDF/TXT (or paste text) on the left and click{" "}
+                <strong>Run Plagiarism Check</strong>. PlagaCheck automatically scans your prose
+                for plagiarism and textual similarity against open scholarly literature via
+                OpenAlex and Crossref directly in your browser — no reference uploads required.
               </p>
               <ol className="empty-steps">
                 <li>

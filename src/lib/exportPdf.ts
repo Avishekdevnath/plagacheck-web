@@ -98,7 +98,7 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
   page.drawRectangle({ x: MARGIN, y: headerY, width: CONTENT_W, height: headerH, color: C.headerBg });
   page.drawRectangle({ x: MARGIN + 12, y: headerY + 12, width: 16, height: 16, color: C.teal });
   page.drawText("PlagaCheck", { x: MARGIN + 35, y: headerY + 15, size: 15, font: fontBold, color: C.white });
-  page.drawText("Similarity & Originality Report", {
+  page.drawText("Plagiarism & Similarity Report", {
     x: MARGIN + 128,
     y: headerY + 16,
     size: 11,
@@ -167,11 +167,16 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
     borderColor: C.borderGray,
     borderWidth: 0.8,
   });
-  page.drawText("SIMILARITY INDEX", { x: MARGIN + 12, y: y - 16, size: 10, font: fontBold, color: C.inkMuted });
+  page.drawText("PLAGIARISM / SIMILARITY", { x: MARGIN + 12, y: y - 16, size: 10, font: fontBold, color: C.inkMuted });
   const simLabel = result.union5GramPct < 1 ? "<1%" : `${result.union5GramPct.toFixed(0)}%`;
   page.drawText(simLabel, { x: MARGIN + 12, y: y - 46, size: 26, font: fontBold, color: C.teal });
 
-  const statusText = result.union5GramPct < 15 ? "ORIGINAL SYNTHESIS" : "REVIEW MATCHES";
+  const statusText =
+    result.union5GramPct < 1
+      ? "NO PLAGIARISM"
+      : result.union5GramPct < 15
+        ? "LOW SIMILARITY"
+        : "REVIEW MATCHES";
   page.drawRectangle({
     x: MARGIN + 72,
     y: y - 43,
@@ -181,7 +186,7 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
     borderColor: C.passGreen,
     borderWidth: 0.7,
   });
-  page.drawText(statusText, { x: MARGIN + 79, y: y - 38, size: 10, font: fontBold, color: C.passGreen });
+  page.drawText(statusText, { x: MARGIN + 82, y: y - 38, size: 10, font: fontBold, color: C.passGreen });
 
   // Spectrum Bar
   const barW = leftW - 24;
@@ -190,10 +195,10 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
   page.drawRectangle({ x: MARGIN + 12, y: y - 58, width: fillW, height: 6, color: C.amber });
 
   const simRows: [string, string][] = [
-    ["5-Gram Similarity Index", `${result.union5GramPct.toFixed(2)}%`],
+    ["Plagiarism / 5-Gram Index", `${result.union5GramPct.toFixed(2)}%`],
     ["7-Gram Phrase Match", `${result.union7GramPct.toFixed(2)}%`],
-    ["10-Gram Exact Verbatim", `${result.union10GramPct.toFixed(2)}%`],
-    ["Unique Corpus Content", `${result.unique5GramPct.toFixed(2)}%`],
+    ["10-Gram Verbatim Copy", `${result.union10GramPct.toFixed(2)}%`],
+    ["Unique / Original Content", `${result.unique5GramPct.toFixed(2)}%`],
   ];
   let sy = y - 75;
   for (const [k, v] of simRows) {
@@ -331,11 +336,10 @@ export async function buildPlagaCheckPdf(result: PlagaCheckResult): Promise<Uint
   // Justified Methodology Box (>= 10 pt)
   const noteY = y - 40;
   const noteText =
-    `Audit Parameters & Scope: PlagaCheck scanned 100% of the manuscript prose across ${result.metrics.bodyPages} body ` +
-    `page(s) (${formatNum(result.metrics.wordsAlpha)} alphabetic tokens) with line-break hyphens normalized prior to lowercase sliding ` +
-    `n-gram matching (n = 5, 7, 10 consecutive words) against all ${result.sources.length} reference source document(s). ` +
-    `Remaining sub-1% overlaps derive from shared technical nomenclature rather than verbatim copying. Report generated ` +
-    `client-side by PlagaCheck without external database crawls.`;
+    `Plagiarism Check Methodology & Scope: PlagaCheck checked 100% of the manuscript prose across ${result.metrics.bodyPages} body ` +
+    `page(s) (${formatNum(result.metrics.wordsAlpha)} alphabetic tokens) with line-break hyphens normalized prior to sliding ` +
+    `n-gram plagiarism matching (n = 5, 7, 10 consecutive words) against ${result.sources.length} reference source(s). ` +
+    `Remaining sub-1% overlaps derive from shared technical nomenclature rather than verbatim plagiarism.`;
   const noteLines = wrapLines(noteText, fontReg, 10, CONTENT_W - 24);
   const noteBoxH = noteLines.length * 14 + 20;
   page.drawRectangle({
