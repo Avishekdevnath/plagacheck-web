@@ -321,7 +321,7 @@ export function App() {
 
           <details className="panel accordion">
             <summary>
-              <span>Optional: Details &amp; Local Reference PDFs ({sources.length})</span>
+              <span>Optional: Details &amp; Extra Reference PDFs ({sources.length})</span>
               <ChevronDown size={15} />
             </summary>
 

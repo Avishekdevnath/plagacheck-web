@@ -105,7 +105,9 @@ async function queryOpenAlex(query: string): Promise<ExtractedDocument[]> {
 }
 
 async function queryCrossref(query: string): Promise<ExtractedDocument[]> {
-  const url = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=4`;
+  const url =
+    `https://api.crossref.org/works?query=${encodeURIComponent(query)}` +
+    `&rows=4&mailto=plagacheck@users.noreply.github.com`;
   const resp = await fetch(url, { signal: AbortSignal.timeout(9000) });
   if (!resp.ok) return [];
   const json = (await resp.json()) as { message?: { items?: CrossrefItem[] } };
@@ -144,12 +146,16 @@ export async function fetchOnlineScholarlySources(
   }
 
   onProgress?.(`Searching academic databases (${queries.length} sampled queries)...`);
-  const tasks = queries.flatMap((q) => [
-    queryOpenAlex(q).catch(() => [] as ExtractedDocument[]),
-    queryCrossref(q).catch(() => [] as ExtractedDocument[]),
-  ]);
+  const openAlexTasks = queries.map((q) =>
+    queryOpenAlex(q).catch(() => [] as ExtractedDocument[])
+  );
+  // Limit Crossref queries and run sequentially on polite pool to avoid 429 burst limits
+  const crossrefResults: ExtractedDocument[][] = [];
+  for (const q of queries.slice(0, 2)) {
+    crossrefResults.push(await queryCrossref(q).catch(() => [] as ExtractedDocument[]));
+  }
 
-  const batches = await Promise.all(tasks);
+  const batches = [...(await Promise.all(openAlexTasks)), ...crossrefResults];
   const dedup = new Map<string, ExtractedDocument>();
 
   for (const list of batches) {
